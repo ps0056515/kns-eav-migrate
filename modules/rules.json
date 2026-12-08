@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "description": "Optional product rules for module naming and prioritization. Clustering itself is driven by live DB structure (FKs, name families, source↔destination alignment).",
+  "stop_tokens": [
+    "id", "ids", "the", "and", "for", "of", "to", "by", "in", "on", "at",
+    "tbl", "table", "tmp", "temp", "bak", "old", "new", "log", "logs",
+    "view", "data", "info", "detail", "details", "master", "masters",
+    "ref", "refs", "map", "maps", "hist", "history"
+  ],
+  "lookup_tokens": [
+    "status", "type", "types", "category", "categories", "lookup", "lookups",
+    "priority", "mode", "modes", "flag", "flags", "config", "setting", "settings"
+  ],
+  "family_synonyms": {
+    "hr": ["employee", "employees", "hrms", "staff", "payroll", "attendance", "designation"],
+    "employee": ["hr", "hrms", "staff", "payroll", "attendance", "designation"],
+    "hrms": ["hr", "employee", "employees", "staff"],
+    "acc": ["account", "accounts", "finance", "payment", "receipt", "voucher", "ledger"],
+    "account": ["acc", "finance", "payment", "receipt", "voucher"],
+    "finance": ["acc", "account", "payment", "receipt"],
+    "sale": ["sales", "crm", "booking", "lead", "enquiry", "presales", "customer"],
+    "sales": ["sale", "crm", "booking", "lead", "enquiry", "presales"],
+    "crm": ["sale", "sales", "booking", "lead", "enquiry", "presales", "customer"],
+    "bd": ["land", "plot", "survey", "agreement"],
+    "land": ["bd", "plot", "survey"],
+    "project": ["projects", "tower", "block", "unit"],
+    "civil": ["boq", "work", "contractor", "material"],
+    "company": ["bank", "branch", "vendor", "country", "state", "district", "city"]
+  },
+  "display_aliases": {
+    "hr": "HRMS",
+    "hrms": "HRMS",
+    "employee": "HRMS",
+    "acc": "Finance / Accounts",
+    "account": "Finance / Accounts",
+    "finance": "Finance / Accounts",
+    "sale": "Sales / CRM",
+    "sales": "Sales / CRM",
+    "crm": "Sales / CRM",
+    "lead": "Sales / CRM",
+    "booking": "Sales / CRM",
+    "project": "Projects",
+    "projects": "Projects",
+    "land": "Business Development / Land",
+    "bd": "Business Development / Land",
+    "plot": "Business Development / Land",
+    "company": "Shared masters",
+    "bank": "Shared masters",
+    "geo": "Shared masters",
+    "country": "Shared masters",
+    "asset": "Assets & Admin",
+    "admin": "Assets & Admin",
+    "civil": "Civil / BOQ",
+    "boq": "Civil / BOQ",
+    "work": "Civil / BOQ"
+  },
+  "prefer_early_families": [
+    "company", "bank", "country", "state", "district", "city", "currency",
+    "status", "lookup", "type", "masters", "common", "commons"
+  ],
+  "min_family_size": 3,
+  "max_family_share": 0.28,
+  "soft_fk_min_score": 0.55,
+  "align_min_score": 0.28
+}

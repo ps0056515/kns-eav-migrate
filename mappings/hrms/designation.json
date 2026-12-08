@@ -1,0 +1,20 @@
+{
+  "module": "hrms",
+  "source": { "table": "designation" },
+  "destination": { "record_type": "hr_role_designation" },
+  "columns": [
+    { "from": "designation_id", "to": "legacy_mysql_id", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "designation_name", "to": "hr_role_designation", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "department_id", "to": "department_id", "data_type": "number", "store": ["data_value", "attributes"] },
+    { "from": "level_id", "to": "level_id", "data_type": "number", "store": ["data_value"] },
+    { "from": "status", "to": "status", "data_type": "select", "store": ["data_value", "attributes"] }
+  ],
+  "options": {
+    "skip_views": true,
+    "skip_if_legacy_exists": true,
+    "create_missing_fields": true,
+    "batch_size": 500,
+    "legacy_source_prefix": "mysql.designation"
+  },
+  "meta": { "mapper": "seed", "notes": "340 source rows; primary label field is hr_role_designation" }
+}

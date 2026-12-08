@@ -1,0 +1,2979 @@
+{
+  "version": 3,
+  "meta": {
+    "mysql_database": "kns_erp_mysql_staging",
+    "pg_database": "kns_erp_pg_staging",
+    "mysql_host": "127.0.0.1",
+    "pg_host": "127.0.0.1",
+    "built_at": "2026-12-07T23:51:22.545777+00:00",
+    "source": "live_databases",
+    "algorithm": "fk_prefix_align_v2",
+    "mysql_table_count": 898,
+    "postgres_record_type_count": 171,
+    "declared_fk_count": 0,
+    "soft_fk_count": 261,
+    "source_family_count": 75,
+    "destination_family_count": 11,
+    "aligned_family_pairs": 11,
+    "avg_alignment_confidence": 0.667,
+    "module_count": 39,
+    "unaligned_source_families": 28,
+    "unaligned_destination_families": 0
+  },
+  "approach": {
+    "model": "EAV into existing public tables only (record_type/field/data_record/data_value)",
+    "steps": [
+      "1. Configure source MySQL + destination Postgres.",
+      "2. Rebuild modules (FK + name-family clustering, then source\u2194destination alignment).",
+      "3. Review wave order (cross-module FK topology) and migrate lower waves first.",
+      "4. Map each table \u2192 record type, validate, then migrate (idempotent via legacy_mysql_id)."
+    ],
+    "order_rule": "Lower wave first. Waves come from cross-module foreign keys; lookups/shared masters prefer earlier waves.",
+    "dependency_rule": "depends_on_modules is derived from MySQL FK / soft-FK edges that cross module boundaries.",
+    "detection_algorithm": "fk_prefix_align_v2"
+  },
+  "modules": [
+    {
+      "id": "document",
+      "name": "Shared masters",
+      "wave": 0,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 5,
+      "source_tables": [
+        "bd_documents_type",
+        "document_bank",
+        "document_task_type",
+        "document_type",
+        "document_type_category"
+      ],
+      "destination_record_types": [
+        {
+          "code": "auto_sequence_counter",
+          "name": "Auto sequence counters",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "bank",
+          "name": "Bank",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "bank_document_type",
+          "name": "Bank Document Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "case_on",
+          "name": "Case On",
+          "seed_group": "Other"
+        },
+        {
+          "code": "case_type",
+          "name": "Case Type",
+          "seed_group": "Other"
+        },
+        {
+          "code": "clu_available",
+          "name": "CLU Available",
+          "seed_group": "Other"
+        },
+        {
+          "code": "clu_required",
+          "name": "CLU Required",
+          "seed_group": "Other"
+        },
+        {
+          "code": "consultant",
+          "name": "Consultant",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "country",
+          "name": "Country",
+          "seed_group": "General"
+        },
+        {
+          "code": "document_category",
+          "name": "Document Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "document_request",
+          "name": "Document Request",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "document_type",
+          "name": "Document Type",
+          "seed_group": "Other"
+        },
+        {
+          "code": "document_type_001",
+          "name": "Document type 001",
+          "seed_group": "Other"
+        },
+        {
+          "code": "local_auth",
+          "name": "Local auth",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.871,
+        "evidence": [
+          "align_score:0.871",
+          "source_family:src_document",
+          "dest_family:dst_document",
+          "prefix:document",
+          "size:4",
+          "declared_internal_fks:0",
+          "absorbed:dst_bank:0.84",
+          "absorbed:dst_case:0.64",
+          "absorbed:dst_clu:0.57",
+          "lookupish:true"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "hr",
+      "name": "HRMS",
+      "wave": 0,
+      "description": "Employees, attendance, designation, employment, PF/ESI, shifts.",
+      "status": "in_progress",
+      "notes": "designation + employment_type migrated via tool. No employee master table in MySQL dump.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 11,
+      "source_tables": [
+        "employee_account",
+        "employee_bonus",
+        "employee_checkin",
+        "employee_checkin_reference",
+        "employee_family",
+        "employee_incentive",
+        "employee_location",
+        "employee_provident_fund",
+        "employee_shift",
+        "employees_state_insurance",
+        "employment_type"
+      ],
+      "destination_record_types": [
+        {
+          "code": "hr_asset_condition",
+          "name": "Asset Condition",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_asset_type",
+          "name": "Asset Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_blood_group",
+          "name": "Blood Group",
+          "seed_group": "General"
+        },
+        {
+          "code": "hr_calculation_type",
+          "name": "Payroll Calculation Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_candidate_relationship",
+          "name": "Relationship with Candidate",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_company",
+          "name": "Company",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_component_type",
+          "name": "Payroll Component Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_department",
+          "name": "Department",
+          "seed_group": "General"
+        },
+        {
+          "code": "hr_employment_category",
+          "name": "Employment Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_employment_type",
+          "name": "Employment Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_eval_framework",
+          "name": "Evaluation Framework",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_financial_year",
+          "name": "Financial Year",
+          "seed_group": "General"
+        },
+        {
+          "code": "hr_form16_category",
+          "name": "Form 16 Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_gate_pass_type",
+          "name": "Gate Pass Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_gender",
+          "name": "Gender",
+          "seed_group": "General"
+        },
+        {
+          "code": "hr_grievance_category",
+          "name": "Grievance Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_hiring_justification",
+          "name": "Hiring Justification / Reason",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_holiday_type",
+          "name": "Holiday Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_id_card_category",
+          "name": "ID Card Request Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_interview_mode",
+          "name": "Interview Mode",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_interview_round",
+          "name": "Interview Round",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_job_boards",
+          "name": "Job Boards",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_leave_duration",
+          "name": "Leave Duration",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_leave_type",
+          "name": "Leave Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_location_site",
+          "name": "Location / Site",
+          "seed_group": "General"
+        },
+        {
+          "code": "hr_marital_status",
+          "name": "Marital Status",
+          "seed_group": "General"
+        },
+        {
+          "code": "hr_offer_letter_status",
+          "name": "Offer Letter Status",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_pay_cycle",
+          "name": "Pay Cycle",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_perf_category",
+          "name": "Performance Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_policy_category",
+          "name": "Policy Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_probation_duration",
+          "name": "Probation Duration",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_promotion_rec",
+          "name": "Promotion Recommendation",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_punch_location",
+          "name": "Punch Location",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_quarter",
+          "name": "Appraisal Quarter",
+          "seed_group": "General"
+        },
+        {
+          "code": "hr_referral_milestone",
+          "name": "Referral Bonus Payout Milestone",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_regularization_type",
+          "name": "Regularization Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_role_designation",
+          "name": "Role / Designation",
+          "seed_group": "General"
+        },
+        {
+          "code": "hr_seniority_cadre",
+          "name": "Candidate Seniority / Cadre",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_sourcing_channel",
+          "name": "Sourcing Channel",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_statutory_category",
+          "name": "Statutory Condition Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_target_audience",
+          "name": "Target Audience",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_tax_regime",
+          "name": "Tax Regime",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "hr_ticket_priority",
+          "name": "Priority",
+          "seed_group": "General"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.587,
+        "evidence": [
+          "align_score:0.587",
+          "source_family:src_employee",
+          "dest_family:dst_hr",
+          "prefix:employee",
+          "size:9",
+          "declared_internal_fks:0",
+          "lookupish:true"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "beneficiary",
+      "name": "Sales / CRM / Presales",
+      "wave": 0,
+      "description": "Bookings, customers, enquiries, leads, presales.",
+      "status": "pending",
+      "notes": "crm_* is the largest MySQL family (~267 tables).",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 5,
+      "source_tables": [
+        "enquiry_call_log",
+        "enquiry_feedback",
+        "enquiry_feedback_item",
+        "enquiry_follow_up_update",
+        "enquiry_source"
+      ],
+      "destination_record_types": [
+        {
+          "code": "beneficiary",
+          "name": "Beneficiary",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "beneficiary_detail",
+          "name": "Beneficiary Detail",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "beneficiary_doc_type",
+          "name": "Beneficiary Doc Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "beneficiary_status",
+          "name": "Beneficiary Status",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "beneficiary_type",
+          "name": "Beneficiary Type",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "enquiry",
+          "name": "Enquiry",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "enquiry_tree_view",
+          "name": "Enquiry tree views",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "financial_year",
+          "name": "Financial Year",
+          "seed_group": "Other"
+        },
+        {
+          "code": "indian_state",
+          "name": "Indian State",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "survey_details",
+          "name": "Survey Details",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.502,
+        "evidence": [
+          "align_score:0.502",
+          "source_family:src_enquiry",
+          "dest_family:dst_beneficiary",
+          "prefix:enquiry",
+          "size:5",
+          "declared_internal_fks:0",
+          "absorbed:dst_enquiry:0.56",
+          "absorbed:dst_financial:0.53",
+          "absorbed:dst_indian:0.53",
+          "lookupish:true"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "marketing",
+      "name": "Shared masters",
+      "wave": 0,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 4,
+      "source_tables": [
+        "crm_meeting",
+        "crm_meeting_action",
+        "crm_meeting_attendee",
+        "crm_meeting_category"
+      ],
+      "destination_record_types": [
+        {
+          "code": "grouping_cache",
+          "name": "Grouping cache",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "grouping_cache_node",
+          "name": "Grouping cache node",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "land_acquisition",
+          "name": "Land Acquisition",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "landlord_meeting",
+          "name": "Landlord Meeting",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "lead_channel",
+          "name": "Lead Channel",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "lead_stage",
+          "name": "Lead Stage",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "marketing_assignment_rule",
+          "name": "Lead Assignment Rule",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "marketing_lead",
+          "name": "Marketing Lead",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "marketing_lead_integration",
+          "name": "Lead API Integration",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "marketing_lead_push_log",
+          "name": "Lead Push Log",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "marketing_mapping_rule",
+          "name": "Lead Mapping Rule",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "meeting_stage",
+          "name": "Meeting Stage",
+          "seed_group": "Other"
+        },
+        {
+          "code": "mortgage",
+          "name": "Mortgage",
+          "seed_group": "Other"
+        },
+        {
+          "code": "settings",
+          "name": "Settings",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.461,
+        "evidence": [
+          "align_score:0.461",
+          "source_family:src_crm_meeting",
+          "dest_family:dst_marketing",
+          "prefix:crm_meeting",
+          "size:4",
+          "declared_internal_fks:0",
+          "absorbed:dst_grouping:0.47",
+          "absorbed:dst_lead:0.82",
+          "absorbed:dst_land:0.61",
+          "lookupish:true"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "leave",
+      "name": "Unassigned source tables",
+      "wave": 0,
+      "description": "MySQL tables that did not match a destination module yet.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 5,
+      "source_tables": [
+        "acc_specification",
+        "acc_specification_value",
+        "acc_specification_value_set",
+        "bd_application_permission",
+        "designation"
+      ],
+      "destination_record_types": [
+        {
+          "code": "leaf_tree_cache",
+          "name": "Leaf tree cache",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "leave_application",
+          "name": "Leave Application",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "leave_ledger",
+          "name": "Leave Ledger",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "leave_policy",
+          "name": "Leave Policy",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "legalisor",
+          "name": "Legalisor",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "village",
+          "name": "Village",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.428,
+        "evidence": [
+          "align_score:0.428",
+          "source_family:src_acc_specification",
+          "dest_family:dst_leave",
+          "prefix:acc_specification",
+          "size:3",
+          "declared_internal_fks:0",
+          "absorbed:dst_leaf:0.67",
+          "absorbed:dst_legalisor:0.48",
+          "absorbed:dst_village:0.42"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_actual",
+      "name": "HRMS",
+      "wave": 0,
+      "description": "Employees, attendance, designation, employment, PF/ESI, shifts.",
+      "status": "in_progress",
+      "notes": "designation + employment_type migrated via tool. No employee master table in MySQL dump.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 7,
+      "source_tables": [
+        "actual_contract",
+        "actual_machine",
+        "actual_manpower",
+        "actual_material",
+        "call_not_answer_reason",
+        "civil_actual_metadata",
+        "financial_year"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_actual",
+          "prefix:actual",
+          "size:4",
+          "declared_internal_fks:0",
+          "absorbed:src_call:0.60"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_advance",
+      "name": "HRMS",
+      "wave": 0,
+      "description": "Employees, attendance, designation, employment, PF/ESI, shifts.",
+      "status": "in_progress",
+      "notes": "designation + employment_type migrated via tool. No employee master table in MySQL dump.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 8,
+      "source_tables": [
+        "advance_payment",
+        "advance_payment1",
+        "advance_payment_action",
+        "advance_payment_detail",
+        "advance_payment_detail1",
+        "attendance_detail",
+        "attendance_device",
+        "device_serial_number"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_advance",
+          "prefix:advance",
+          "size:5",
+          "declared_internal_fks:0",
+          "absorbed:src_attendance:0.71"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_asset",
+      "name": "Sales / CRM / Presales",
+      "wave": 0,
+      "description": "Bookings, customers, enquiries, leads, presales.",
+      "status": "pending",
+      "notes": "crm_* is the largest MySQL family (~267 tables).",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 16,
+      "source_tables": [
+        "asset",
+        "asset_action",
+        "asset_details",
+        "asset_document",
+        "asset_group",
+        "asset_insurance",
+        "asset_insurance_document",
+        "asset_master",
+        "asset_service_setting",
+        "asset_specification",
+        "asset_specification_value",
+        "asset_transfer",
+        "asset_transfer1",
+        "asset_transfer_action",
+        "asset_type",
+        "asset_type_master"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_asset",
+          "prefix:asset",
+          "size:16",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_audit",
+      "name": "Other destination types",
+      "wave": 0,
+      "description": "Postgres record types that did not match a known module family.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 19,
+      "source_tables": [
+        "audit_calendar",
+        "audit_check_point_answer",
+        "audit_process",
+        "audit_process_action",
+        "audit_process_check_point",
+        "audit_process_check_point_answer",
+        "audit_process_check_point_option",
+        "audit_process_check_point_option_map",
+        "audit_process_check_point_option_map_history",
+        "audit_process_document",
+        "audit_process_document_action",
+        "audit_schedule",
+        "audit_schedule_action",
+        "audit_schedule_observation",
+        "audit_schedule_observation_action",
+        "audit_schedule_review",
+        "audit_schedule_review_action",
+        "budget_authority",
+        "budget_planning"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_audit",
+          "prefix:audit",
+          "size:17",
+          "declared_internal_fks:0",
+          "absorbed:src_budget:0.55"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_clp",
+      "name": "Unassigned source tables",
+      "wave": 0,
+      "description": "MySQL tables that did not match a destination module yet.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 5,
+      "source_tables": [
+        "clp_demand_note",
+        "clp_demand_note_action",
+        "clp_demand_note_item",
+        "clp_milestone",
+        "clp_milestone_action"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_clp",
+          "prefix:clp",
+          "size:5",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_court",
+      "name": "Shared masters",
+      "wave": 0,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 12,
+      "source_tables": [
+        "charts",
+        "court_case",
+        "court_case_action",
+        "court_case_document",
+        "court_case_external_owner",
+        "court_case_follow_up",
+        "court_case_info",
+        "court_case_on",
+        "court_case_owner",
+        "court_case_status",
+        "court_case_type",
+        "court_establishment"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_court",
+          "prefix:court",
+          "size:11",
+          "declared_internal_fks:0",
+          "absorbed:src_charts:0.55"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_delivery",
+      "name": "Unassigned source tables",
+      "wave": 0,
+      "description": "MySQL tables that did not match a destination module yet.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 6,
+      "source_tables": [
+        "delay_reason_master",
+        "delivery_challan",
+        "delivery_challan_action",
+        "delivery_challan_item",
+        "delivery_challan_item_action",
+        "delivery_challan_item_tax"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_delivery",
+          "prefix:delivery",
+          "size:5",
+          "declared_internal_fks:0",
+          "absorbed:src_delay:0.62"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_director",
+      "name": "Other destination types",
+      "wave": 0,
+      "description": "Postgres record types that did not match a known module family.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 4,
+      "source_tables": [
+        "director",
+        "director_document",
+        "director_type",
+        "district"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_director",
+          "prefix:director",
+          "size:3",
+          "declared_internal_fks:0",
+          "absorbed:src_district:0.62"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_external",
+      "name": "Sales / CRM / Presales",
+      "wave": 0,
+      "description": "Bookings, customers, enquiries, leads, presales.",
+      "status": "pending",
+      "notes": "crm_* is the largest MySQL family (~267 tables).",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 5,
+      "source_tables": [
+        "exotel_credentials",
+        "external_lead",
+        "external_lead2",
+        "external_lead3",
+        "external_lead_action"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_external",
+          "prefix:external",
+          "size:4",
+          "declared_internal_fks:0",
+          "absorbed:src_exotel:0.71"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_feasibility",
+      "name": "Other destination types",
+      "wave": 0,
+      "description": "Postgres record types that did not match a known module family.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 7,
+      "source_tables": [
+        "bd_profitability_calculation_settings",
+        "feasibility_item",
+        "feasibility_item_value",
+        "feasibility_report",
+        "feasibility_report_item",
+        "functionality",
+        "functionality_master"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_feasibility",
+          "prefix:feasibility",
+          "size:4",
+          "declared_internal_fks:0",
+          "absorbed:src_functionality:0.50"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_feedback",
+      "name": "Sales / CRM / Presales",
+      "wave": 0,
+      "description": "Bookings, customers, enquiries, leads, presales.",
+      "status": "pending",
+      "notes": "crm_* is the largest MySQL family (~267 tables).",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 3,
+      "source_tables": [
+        "feedback_question",
+        "feedback_question_option_value",
+        "feedback_question_option_value_set"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_feedback",
+          "prefix:feedback",
+          "size:3",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_general",
+      "name": "HRMS",
+      "wave": 0,
+      "description": "Employees, attendance, designation, employment, PF/ESI, shifts.",
+      "status": "in_progress",
+      "notes": "designation + employment_type migrated via tool. No employee master table in MySQL dump.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 5,
+      "source_tables": [
+        "general_task_department_master",
+        "general_task_owner",
+        "general_task_remarks",
+        "general_task_type_master",
+        "general_tasks"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_general",
+          "prefix:general",
+          "size:5",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_generated",
+      "name": "Unassigned source tables",
+      "wave": 0,
+      "description": "MySQL tables that did not match a destination module yet.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [],
+      "depends_on_module_names": [],
+      "source_table_count": 3,
+      "source_tables": [
+        "generated_esi",
+        "generated_pf",
+        "generated_pt"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_generated",
+          "prefix:generated",
+          "size:3",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_admin",
+      "name": "Assets & Admin",
+      "wave": 1,
+      "description": "Assets, admin tickets/services, meetings, vehicles.",
+      "status": "pending",
+      "notes": "",
+      "depends_on_modules": [
+        "document",
+        "src_director"
+      ],
+      "depends_on_module_names": [
+        "Shared masters",
+        "Other destination types"
+      ],
+      "source_table_count": 9,
+      "source_tables": [
+        "admin_expense_tds",
+        "admin_expenses",
+        "admin_expenses_action",
+        "admin_expenses_charge",
+        "admin_expenses_document",
+        "admin_expenses_document_type",
+        "admin_expenses_item",
+        "admin_expenses_tax",
+        "din_verification_due_date_history"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_admin",
+          "prefix:admin",
+          "size:8",
+          "declared_internal_fks:0",
+          "absorbed:src_din:0.75"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "presales",
+      "name": "Other destination types",
+      "wave": 2,
+      "description": "Postgres record types that did not match a known module family.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [
+        "src_customer"
+      ],
+      "depends_on_module_names": [
+        "Shared masters"
+      ],
+      "source_table_count": 29,
+      "source_tables": [
+        "crm_sales_booking_action",
+        "crm_sales_booking_applicant",
+        "crm_sales_booking_cancellation",
+        "crm_sales_booking_cancellation_1",
+        "crm_sales_booking_cancellation_action",
+        "crm_sales_booking_cancellation_status",
+        "crm_sales_booking_cancellation_swap_info",
+        "crm_sales_booking_cancellation_workflow",
+        "crm_sales_booking_negotiation",
+        "crm_sales_booking_negotiation_action",
+        "crm_sales_booking_return",
+        "crm_sales_document",
+        "crm_sales_document_type",
+        "crm_sales_referee",
+        "crm_sales_referee_document",
+        "crm_sales_referee_document_type",
+        "crm_sales_referral",
+        "crm_sales_referral1",
+        "crm_sales_referral3",
+        "crm_sales_referral_action",
+        "crm_sales_referral_action2",
+        "crm_sales_referral_bonus",
+        "crm_sales_referral_bonus_payment",
+        "crm_sales_referral_bonus_tds",
+        "crm_sales_referral_generated_bill",
+        "crm_sales_referral_refferer_history",
+        "crm_sales_referral_tds",
+        "crm_sales_targets",
+        "crm_status_master"
+      ],
+      "destination_record_types": [
+        {
+          "code": "callrecord",
+          "name": "Call records",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "feasibility_report",
+          "name": "Feasibility Report",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "file_upload",
+          "name": "File uploads",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "presales_activities",
+          "name": "Presales Activities",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "presales_eoi_refunds",
+          "name": "Presales EOI Refunds",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "presales_eois",
+          "name": "Presales EOIs",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "presales_leads",
+          "name": "Presales Leads",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "presales_site_visits",
+          "name": "Presales Site Visits",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "sales_bookings",
+          "name": "Sales Bookings",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "slider",
+          "name": "Sliders",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "state",
+          "name": "State",
+          "seed_group": "General"
+        },
+        {
+          "code": "users",
+          "name": "Users",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.659,
+        "evidence": [
+          "align_score:0.659",
+          "source_family:src_crm_sales",
+          "dest_family:dst_presales",
+          "prefix:crm_sales",
+          "size:28",
+          "declared_internal_fks:0",
+          "absorbed:dst_callrecord:0.48",
+          "absorbed:dst_feasibility:0.45",
+          "absorbed:dst_file:0.54"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "process",
+      "name": "HRMS",
+      "wave": 3,
+      "description": "Employees, attendance, designation, employment, PF/ESI, shifts.",
+      "status": "in_progress",
+      "notes": "designation + employment_type migrated via tool. No employee master table in MySQL dump.",
+      "depends_on_modules": [
+        "src_customer"
+      ],
+      "depends_on_module_names": [
+        "Shared masters"
+      ],
+      "source_table_count": 5,
+      "source_tables": [
+        "constitution_of_firm",
+        "cost_center",
+        "cost_center_category",
+        "cost_sheet",
+        "cost_sheet_other_charges"
+      ],
+      "destination_record_types": [
+        {
+          "code": "constitution_of_firm",
+          "name": "Constitution Of Firm",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "owners",
+          "name": "Owners",
+          "seed_group": "Other"
+        },
+        {
+          "code": "ownership",
+          "name": "Ownership",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "process",
+          "name": "Process",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "process_category",
+          "name": "Process Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "process_selection",
+          "name": "Process Selection",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "roles",
+          "name": "Roles",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "source",
+          "name": "Source",
+          "seed_group": "Other"
+        },
+        {
+          "code": "source_category",
+          "name": "Source Category",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.564,
+        "evidence": [
+          "align_score:0.564",
+          "source_family:src_cost",
+          "dest_family:dst_process",
+          "prefix:cost",
+          "size:4",
+          "declared_internal_fks:0",
+          "absorbed:dst_source:0.77",
+          "absorbed:dst_constitution:0.41",
+          "absorbed:dst_owners:0.46",
+          "lookupish:true"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_account",
+      "name": "Finance / Accounts",
+      "wave": 4,
+      "description": "Accounts, payments, expenses, receipts, advances, cheques, TDS.",
+      "status": "pending",
+      "notes": "Many acc_* tables have no 1:1 record_type yet \u2014 may need new record_types inside EAV.",
+      "depends_on_modules": [
+        "src_crm"
+      ],
+      "depends_on_module_names": [
+        "Sales / CRM / Presales"
+      ],
+      "source_table_count": 17,
+      "source_tables": [
+        "acc_account_transaction_info",
+        "acc_account_type",
+        "acc_consultant_bill_info",
+        "acc_consultant_bill_info_action",
+        "account_brs_info",
+        "account_brs_info_action",
+        "account_brs_report",
+        "account_brs_report_action",
+        "account_payment_paid",
+        "account_payment_paid_action",
+        "account_payment_paid_item",
+        "account_payment_request",
+        "account_payment_request_action",
+        "accounts_master",
+        "consultant_tds",
+        "country",
+        "country_code"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_account",
+          "prefix:account",
+          "size:9",
+          "declared_internal_fks:0",
+          "absorbed:src_acc_account:0.78"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_adm",
+      "name": "Shared masters",
+      "wave": 5,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "src_asset",
+        "src_file"
+      ],
+      "depends_on_module_names": [
+        "Sales / CRM / Presales",
+        "Business Development / Land"
+      ],
+      "source_table_count": 36,
+      "source_tables": [
+        "adm_fuel_bill_item",
+        "adm_fuel_request",
+        "adm_fuel_request_action",
+        "adm_fuel_request_document",
+        "adm_fuel_request_issue",
+        "adm_meeting",
+        "adm_meeting_action",
+        "adm_meeting_attendees",
+        "adm_meeting_attendees_action",
+        "adm_meeting_category",
+        "adm_meeting_document",
+        "adm_meeting_mom",
+        "adm_service_request",
+        "adm_service_request_action",
+        "adm_service_request_document",
+        "adm_service_request_document1",
+        "adm_service_request_issue",
+        "adm_setting",
+        "adm_setting_action",
+        "adm_setting_history",
+        "adm_setting_item",
+        "adm_setting_item_option",
+        "adm_setting_value",
+        "adm_ticket",
+        "adm_ticket_assigned",
+        "adm_ticket_category",
+        "adm_ticket_follow_up",
+        "adm_ticket_history",
+        "adm_ticket_status",
+        "adm_ticket_workflow",
+        "adm_vehicle_service",
+        "adm_vehicle_service_action",
+        "adm_vehicle_service_document",
+        "adm_vehicle_service_issue",
+        "card",
+        "card_holder"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_adm",
+          "prefix:adm",
+          "size:34",
+          "declared_internal_fks:0",
+          "absorbed:src_card:0.57"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_booking",
+      "name": "Sales / CRM / Presales",
+      "wave": 6,
+      "description": "Bookings, customers, enquiries, leads, presales.",
+      "status": "pending",
+      "notes": "crm_* is the largest MySQL family (~267 tables).",
+      "depends_on_modules": [
+        "src_crm"
+      ],
+      "depends_on_module_names": [
+        "Sales / CRM / Presales"
+      ],
+      "source_table_count": 7,
+      "source_tables": [
+        "booking_bank_map",
+        "booking_crm_use_mapping",
+        "booking_document",
+        "booking_documents_type",
+        "booking_sales_noc",
+        "facebook_leads",
+        "facebook_page"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_booking",
+          "prefix:booking",
+          "size:5",
+          "declared_internal_fks:0",
+          "absorbed:src_facebook:0.53"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_boq",
+      "name": "Shared masters",
+      "wave": 7,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "src_civil"
+      ],
+      "depends_on_module_names": [
+        "Shared masters"
+      ],
+      "source_table_count": 6,
+      "source_tables": [
+        "boq_material",
+        "boq_material_plan",
+        "boq_material_plan_quantity",
+        "boq_material_plan_quantity_item",
+        "boq_material_plan_quantity_schedule",
+        "boq_used_history"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_boq",
+          "prefix:boq",
+          "size:6",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_cheque",
+      "name": "Shared masters",
+      "wave": 8,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "src_crm"
+      ],
+      "depends_on_module_names": [
+        "Sales / CRM / Presales"
+      ],
+      "source_table_count": 9,
+      "source_tables": [
+        "cheque_book",
+        "cheque_print_formate",
+        "cheque_print_formate_value",
+        "cheque_print_setting_category",
+        "cheque_print_setting_item",
+        "cheque_status",
+        "cheque_template",
+        "cheque_usage",
+        "cheque_usage_track"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_cheque",
+          "prefix:cheque",
+          "size:9",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_civil",
+      "name": "Shared masters",
+      "wave": 9,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "project",
+        "src_boq"
+      ],
+      "depends_on_module_names": [
+        "Shared masters",
+        "Shared masters"
+      ],
+      "source_table_count": 118,
+      "source_tables": [
+        "bd_task_authority",
+        "bd_task_plan_deed_type",
+        "civil_calendar",
+        "civil_labor_type",
+        "civil_project_actual",
+        "civil_project_actual_action",
+        "civil_project_actual_contract_detail",
+        "civil_project_actual_labour_detail",
+        "civil_project_actual_machine_detail",
+        "civil_project_actual_quality_review",
+        "civil_project_actual_rejection",
+        "civil_project_actual_rejection_reason",
+        "civil_project_approval",
+        "civil_project_approval_action",
+        "civil_project_approval_item",
+        "civil_project_bill",
+        "civil_project_bill1",
+        "civil_project_bill_action",
+        "civil_project_bill_item",
+        "civil_project_bill_item1",
+        "civil_project_bill_item_action",
+        "civil_project_bill_item_tax",
+        "civil_project_bill_tax",
+        "civil_project_bill_tax1",
+        "civil_project_bill_tds",
+        "civil_project_budget",
+        "civil_project_charter",
+        "civil_project_grn_setting",
+        "civil_project_grn_setting_action",
+        "civil_project_machine_vendor_mapping",
+        "civil_project_machine_vendor_mapping_action",
+        "civil_project_object_output",
+        "civil_project_plan",
+        "civil_project_plan_action",
+        "civil_project_plan_amendment",
+        "civil_project_plan_amendment_approved",
+        "civil_project_plan_approval",
+        "civil_project_plan_approval_action",
+        "civil_project_plan_approval_item",
+        "civil_project_plan_baseline",
+        "civil_project_plan_stage",
+        "civil_project_process",
+        "civil_project_process_plan",
+        "civil_project_process_plan_action",
+        "civil_project_progress",
+        "civil_project_progress_detail",
+        "civil_project_quality_check_point",
+        "civil_project_resource",
+        "civil_project_resource_budgated_rate",
+        "civil_project_role",
+        "civil_project_setting",
+        "civil_project_setting1",
+        "civil_project_setting_action",
+        "civil_project_setting_action1",
+        "civil_project_site_location",
+        "civil_project_task",
+        "civil_project_task_location_plan",
+        "civil_project_task_plan",
+        "civil_project_task_plan_action",
+        "civil_project_task_plan_amendment",
+        "civil_project_task_plan_budget",
+        "civil_project_task_plan_dependency",
+        "civil_project_task_plan_material",
+        "civil_project_task_plan_material_schedule",
+        "civil_project_task_plan_material_schedule_action",
+        "civil_project_task_plan_quantity_amendment",
+        "civil_project_task_plan_quantity_schedule",
+        "civil_project_task_plan_resource",
+        "civil_project_task_plan_resource_action",
+        "civil_project_task_plan_resource_amendment",
+        "civil_project_task_plan_resource_amendment_action",
+        "civil_project_task_plan_resource_amendment_approved",
+        "civil_project_task_plan_schedule_amendment",
+        "civil_project_task_planning_quantity_schedule",
+        "civil_project_task_rework",
+        "civil_project_task_uom",
+        "civil_project_team",
+        "civil_qc_training",
+        "civil_qc_training_action",
+        "civil_qc_training_attendee",
+        "civil_resource",
+        "civil_resource_category",
+        "civil_resource_type",
+        "civil_setting",
+        "civil_task_actual_chainage",
+        "civil_task_actual_contract",
+        "civil_task_actual_contract_detail",
+        "civil_task_actual_contract_manpower_detail",
+        "civil_task_actual_detail",
+        "civil_task_actual_location_quantity",
+        "civil_task_actual_machine",
+        "civil_task_actual_machine_detail",
+        "civil_task_actual_nmr",
+        "civil_task_actual_qc_point",
+        "civil_task_actual_rejection_reason",
+        "civil_task_baseline_quantity_schedule",
+        "civil_task_baseline_resource_schedule",
+        "civil_task_boq_material",
+        "civil_task_boq_material_plan",
+        "civil_task_boq_material_plan_quantity",
+        "civil_task_boq_material_plan_quantity_action",
+        "civil_task_boq_material_plan_quantity_schedule",
+        "civil_task_budget",
+        "civil_task_budget_amendment",
+        "civil_task_chainage",
+        "civil_task_quality_check_point",
+        "civil_task_rework",
+        "civil_task_rework_detail",
+        "civil_vendor_labour",
+        "civil_vendor_labour_action",
+        "civil_vendor_machine",
+        "civil_vendor_machine_action",
+        "civil_work_inspection",
+        "civil_work_order",
+        "civil_work_order_item",
+        "civil_work_order_rate",
+        "civil_work_order_term",
+        "civil_work_order_validity"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_civil",
+          "rollup_root:civil",
+          "rolled_families:6",
+          "size:118"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_company",
+      "name": "Shared masters",
+      "wave": 10,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "src_crm",
+        "src_director"
+      ],
+      "depends_on_module_names": [
+        "Sales / CRM / Presales",
+        "Other destination types"
+      ],
+      "source_table_count": 7,
+      "source_tables": [
+        "company_account",
+        "company_director",
+        "company_director_document",
+        "company_document",
+        "company_master",
+        "company_password",
+        "company_password_history"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_company",
+          "prefix:company",
+          "size:7",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_compliance",
+      "name": "Shared masters",
+      "wave": 11,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "src_file"
+      ],
+      "depends_on_module_names": [
+        "Business Development / Land"
+      ],
+      "source_table_count": 9,
+      "source_tables": [
+        "completed_process_plan_legal",
+        "compliance",
+        "compliance_category",
+        "compliance_document",
+        "compliance_follow_up",
+        "compliance_item",
+        "compliance_paid_amount",
+        "compliance_payable_amount",
+        "compliance_subcategory"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_compliance",
+          "prefix:compliance",
+          "size:8",
+          "declared_internal_fks:0",
+          "absorbed:src_completed:0.63"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_acc",
+      "name": "Shared masters",
+      "wave": 12,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "process",
+        "src_asset",
+        "src_cheque",
+        "src_company",
+        "src_compliance",
+        "src_crm"
+      ],
+      "depends_on_module_names": [
+        "HRMS",
+        "Sales / CRM / Presales",
+        "Shared masters",
+        "Shared masters",
+        "Shared masters",
+        "Sales / CRM / Presales"
+      ],
+      "source_table_count": 108,
+      "source_tables": [
+        "acc_asset",
+        "acc_asset_action",
+        "acc_asset_allocation_action",
+        "acc_asset_audit",
+        "acc_asset_audit_action",
+        "acc_asset_category",
+        "acc_asset_depreciation",
+        "acc_asset_depreciation_action",
+        "acc_asset_group",
+        "acc_asset_insurance",
+        "acc_asset_insurance_action",
+        "acc_asset_license",
+        "acc_asset_license_action",
+        "acc_asset_maintenance",
+        "acc_asset_maintenance_action",
+        "acc_asset_maintenance_allocation_action",
+        "acc_asset_maintenance_setting",
+        "acc_asset_maintenance_setting_action",
+        "acc_asset_renewal",
+        "acc_asset_renewal_action",
+        "acc_asset_specification",
+        "acc_asset_specification_value",
+        "acc_asset_transfer",
+        "acc_asset_transfer_action",
+        "acc_asset_transfer_item",
+        "acc_cheque_book",
+        "acc_cheque_book_action",
+        "acc_cheque_status",
+        "acc_cheque_usage",
+        "acc_cheque_usage1",
+        "acc_cheque_usage_track",
+        "acc_company_compliance",
+        "acc_company_compliance_action",
+        "acc_company_password",
+        "acc_company_password_history",
+        "acc_compliance",
+        "acc_compliance_action",
+        "acc_compliance_category",
+        "acc_compliance_category_action",
+        "acc_compliance_item",
+        "acc_compliance_item_1",
+        "acc_compliance_item_action",
+        "acc_compliance_item_owner",
+        "acc_compliance_subcategory",
+        "acc_credit_note",
+        "acc_credit_note_action",
+        "acc_credit_note_item",
+        "acc_credit_note_item_tax",
+        "acc_demand_draft_request",
+        "acc_expense_invoice",
+        "acc_expense_invoice_1",
+        "acc_expense_invoice_action",
+        "acc_expense_invoice_action_1",
+        "acc_expense_invoice_detail",
+        "acc_expense_invoice_info",
+        "acc_expense_invoice_item",
+        "acc_expense_invoice_item_1",
+        "acc_expense_invoice_item_action",
+        "acc_expense_invoice_item_tax",
+        "acc_expense_invoice_item_tax_1",
+        "acc_government_fees",
+        "acc_government_fees_action",
+        "acc_government_fees_info",
+        "acc_government_fees_item",
+        "acc_government_fees_item_tax",
+        "acc_lease",
+        "acc_lease_contract",
+        "acc_lease_contract_history",
+        "acc_lease_history",
+        "acc_lease_rent",
+        "acc_lease_rent_action",
+        "acc_loan",
+        "acc_loan_action",
+        "acc_loan_category",
+        "acc_loan_disburment",
+        "acc_loan_disburment_type",
+        "acc_loan_emi",
+        "acc_loan_emi_schedule",
+        "acc_loan_installment",
+        "acc_loan_interest_rate",
+        "acc_loan_other_charges",
+        "acc_loan_other_charges_reason",
+        "acc_loan_outstanding",
+        "acc_loan_penalty",
+        "acc_loan_penalty_reason",
+        "acc_loan_repayment",
+        "acc_loan_repayment_type",
+        "acc_loan_security",
+        "acc_loan_security_action",
+        "acc_loan_security_info",
+        "acc_loan_type",
+        "acc_password_item",
+        "acc_petty_cash_payment",
+        "acc_petty_cash_payment_action",
+        "acc_petty_cash_payment_item",
+        "acc_retention_percentage",
+        "acc_tds_section",
+        "acc_tds_section_action",
+        "acc_vendor_form16",
+        "acc_vendor_form16_action",
+        "acc_vendor_ledger",
+        "acc_vendor_ledger_action",
+        "acc_vendor_ledger_item",
+        "acc_vendor_ledger_item_action",
+        "acc_vendor_tds_deduction",
+        "acc_vendor_tds_deduction_action",
+        "acc_voucher",
+        "acc_voucher_category"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_acc",
+          "rollup_root:acc",
+          "rolled_families:11",
+          "size:108"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_customer",
+      "name": "Shared masters",
+      "wave": 13,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "hr",
+        "src_account",
+        "src_crm"
+      ],
+      "depends_on_module_names": [
+        "HRMS",
+        "Finance / Accounts",
+        "Sales / CRM / Presales"
+      ],
+      "source_table_count": 29,
+      "source_tables": [
+        "customer",
+        "customer_account",
+        "customer_action",
+        "customer_address",
+        "customer_budget",
+        "customer_construction_planning",
+        "customer_critical_factor",
+        "customer_current_living",
+        "customer_document",
+        "customer_employment_type",
+        "customer_feedback",
+        "customer_income",
+        "customer_message",
+        "customer_message_delivery",
+        "customer_message_document",
+        "customer_message_recipient",
+        "customer_organization",
+        "customer_profile",
+        "customer_purchase_reason",
+        "customer_query",
+        "customer_query_assigned",
+        "customer_query_document",
+        "customer_query_follow_up",
+        "customer_query_status",
+        "customer_site",
+        "customer_suitable_time",
+        "customer_work_experience",
+        "customer_work_function",
+        "customer_work_sector"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_customer",
+          "prefix:customer",
+          "size:29",
+          "declared_internal_fks:0"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_email",
+      "name": "Unassigned source tables",
+      "wave": 14,
+      "description": "MySQL tables that did not match a destination module yet.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [
+        "src_customer"
+      ],
+      "depends_on_module_names": [
+        "Shared masters"
+      ],
+      "source_table_count": 4,
+      "source_tables": [
+        "email_confirmation",
+        "email_master",
+        "email_permissions_master",
+        "eoi_co_applicant"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_email",
+          "prefix:email",
+          "size:3",
+          "declared_internal_fks:0",
+          "absorbed:src_eoi:0.50"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "payment",
+      "name": "Sales / CRM / Presales",
+      "wave": 15,
+      "description": "Bookings, customers, enquiries, leads, presales.",
+      "status": "pending",
+      "notes": "crm_* is the largest MySQL family (~267 tables).",
+      "depends_on_modules": [
+        "src_customer",
+        "src_file"
+      ],
+      "depends_on_module_names": [
+        "Shared masters",
+        "Business Development / Land"
+      ],
+      "source_table_count": 26,
+      "source_tables": [
+        "acc_payment_authority",
+        "acc_payment_not_realized_reason",
+        "acc_payment_receipt",
+        "acc_payment_receipt_action",
+        "acc_payment_receipt_action_1",
+        "acc_payment_receipt_action_2",
+        "acc_payment_receipt_info",
+        "acc_payment_receipt_milestone",
+        "acc_payment_receipt_milestone1",
+        "acc_payment_receipt_notification",
+        "acc_payment_receipt_tally_info",
+        "acc_payment_received",
+        "acc_payment_received_action",
+        "acc_payment_received_info",
+        "acc_payment_request",
+        "acc_payment_request_action",
+        "acc_payment_request_item",
+        "acc_payment_request_paid",
+        "acc_payment_request_paid_action",
+        "acc_payment_request_paid_invoice_info",
+        "acc_payment_request_paid_item",
+        "acc_payment_request_paid_item_action",
+        "acc_payment_request_process_action",
+        "acc_payment_status",
+        "acc_salary_expense_info",
+        "acc_salary_expense_info_action"
+      ],
+      "destination_record_types": [
+        {
+          "code": "acquisition_mode",
+          "name": "Acquisition Mode",
+          "seed_group": "Other"
+        },
+        {
+          "code": "admin_chat_audit",
+          "name": "Admin Chat Audit",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "agreement_holder",
+          "name": "Agreement Holder",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "asset",
+          "name": "Asset",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "claimants",
+          "name": "Claimants",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "company",
+          "name": "Company",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "expense",
+          "name": "Expense",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "expense_category",
+          "name": "Expense Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "la_status",
+          "name": "LA Status",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "page",
+          "name": "Pages",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "page_layout",
+          "name": "Page layouts",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "parent_relationship",
+          "name": "Parent Relationship",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "payment_category",
+          "name": "Payment Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "payment_mode",
+          "name": "Payment Mode",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "payment_status",
+          "name": "Payment Status",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "payroll_component",
+          "name": "Payroll Components",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "payroll_statutory_condition",
+          "name": "Statutory Conditions",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "view_layout",
+          "name": "View layouts",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.708,
+        "evidence": [
+          "align_score:0.708",
+          "source_family:src_acc_payment",
+          "dest_family:dst_payment",
+          "prefix:acc_payment",
+          "size:24",
+          "declared_internal_fks:0",
+          "absorbed:dst_expense:0.75",
+          "absorbed:dst_page:0.55",
+          "absorbed:dst_payroll:0.56",
+          "lookupish:true"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_crm",
+      "name": "Sales / CRM / Presales",
+      "wave": 16,
+      "description": "Bookings, customers, enquiries, leads, presales.",
+      "status": "pending",
+      "notes": "crm_* is the largest MySQL family (~267 tables).",
+      "depends_on_modules": [
+        "hr",
+        "project",
+        "src_account",
+        "src_customer",
+        "src_director"
+      ],
+      "depends_on_module_names": [
+        "HRMS",
+        "Shared masters",
+        "Finance / Accounts",
+        "Shared masters",
+        "Other destination types"
+      ],
+      "source_table_count": 220,
+      "source_tables": [
+        "bank",
+        "bank_category",
+        "city",
+        "crm_agreements",
+        "crm_agreements_confirmation",
+        "crm_bank_master",
+        "crm_bank_project_master",
+        "crm_bank_site_master",
+        "crm_booking",
+        "crm_booking_agreement_saledeed",
+        "crm_booking_collection_option",
+        "crm_booking_crm_user_history",
+        "crm_booking_date_history",
+        "crm_booking_draft_request",
+        "crm_booking_draft_request_action",
+        "crm_booking_draft_request_document",
+        "crm_booking_draft_request_owner",
+        "crm_booking_notification",
+        "crm_booking_planned_date",
+        "crm_booking_planned_date_history",
+        "crm_booking_rejection_reason",
+        "crm_booking_temp",
+        "crm_cab_master",
+        "crm_call_status",
+        "crm_cancel_payment_track",
+        "crm_cancellation",
+        "crm_cancellation_fee",
+        "crm_cancellation_payments",
+        "crm_cancellation_reason",
+        "crm_cancellation_reason_master",
+        "crm_channel_partner_login_otp",
+        "crm_client_master",
+        "crm_company_authorization",
+        "crm_company_authorization_action",
+        "crm_company_registration_authority",
+        "crm_company_resolution",
+        "crm_company_resolution1",
+        "crm_company_resolution_action",
+        "crm_company_resolution_registration_authority",
+        "crm_company_resolution_registration_authority_user",
+        "crm_company_resolution_user",
+        "crm_company_resolution_user_action",
+        "crm_cost_master",
+        "crm_customer_contact",
+        "crm_customer_contact_type",
+        "crm_customer_details",
+        "crm_customer_interest_status",
+        "crm_customer_login_otp",
+        "crm_customer_site_visit_otp",
+        "crm_delay_reason_master",
+        "crm_delay_reasons",
+        "crm_dimension_master",
+        "crm_discount_master",
+        "crm_e_stamp",
+        "crm_e_stamp_action",
+        "crm_e_stamp_category",
+        "crm_e_stamp_owner",
+        "crm_ec_request",
+        "crm_ec_request1",
+        "crm_ec_request_action",
+        "crm_ec_request_action1",
+        "crm_ec_request_owner",
+        "crm_ec_request_owner1",
+        "crm_enquiry",
+        "crm_enquiry_campaign",
+        "crm_enquiry_category",
+        "crm_enquiry_follow_up",
+        "crm_enquiry_followup_reason",
+        "crm_enquiry_history",
+        "crm_enquiry_preference",
+        "crm_enquiry_profile",
+        "crm_enquiry_profile_critical_factor",
+        "crm_enquiry_profile_reference",
+        "crm_enquiry_profile_source",
+        "crm_enquiry_source_master",
+        "crm_enquiry_source_type_master",
+        "crm_enquiry_sub_source_master",
+        "crm_enquiry_unqualifiable",
+        "crm_exophone_numbers",
+        "crm_external_lead",
+        "crm_first_party_khath_request_owner",
+        "crm_first_party_khatha_request",
+        "crm_first_party_khatha_request_action",
+        "crm_followup_allowed_date",
+        "crm_incoming_blocked_number",
+        "crm_incoming_blocked_number_action",
+        "crm_inventory_block",
+        "crm_inventory_block_action",
+        "crm_inventory_block_reason",
+        "crm_inventory_category",
+        "crm_inventory_status",
+        "crm_katha_transfer",
+        "crm_katha_transfer_transactions",
+        "crm_lead",
+        "crm_lead_action",
+        "crm_lead_call_log",
+        "crm_lead_campaign",
+        "crm_lead_category",
+        "crm_lead_constraint",
+        "crm_lead_contact_number",
+        "crm_lead_follow_up",
+        "crm_lead_history",
+        "crm_lead_import",
+        "crm_lead_notes",
+        "crm_lead_owner",
+        "crm_lead_preference",
+        "crm_lead_profile",
+        "crm_lead_profile_1",
+        "crm_lead_shared_info",
+        "crm_lead_shared_info_item",
+        "crm_lead_shared_info_receipent",
+        "crm_lead_site_visit",
+        "crm_lead_site_visit_action",
+        "crm_lead_site_visit_amendment",
+        "crm_lead_site_visit_owner",
+        "crm_lead_status",
+        "crm_lead_transfer",
+        "crm_lead_transfer_action",
+        "crm_lead_transfer_item",
+        "crm_lead_transfer_user",
+        "crm_legal_file_request",
+        "crm_legal_file_request_action",
+        "crm_legal_file_request_owner",
+        "crm_management_block",
+        "crm_management_block_reason_master",
+        "crm_marketing_expenses",
+        "crm_marketing_expenses_document",
+        "crm_marketing_expenses_document_type",
+        "crm_marketing_expenses_payment",
+        "crm_marketing_expenses_type",
+        "crm_mobile_number_source_map",
+        "crm_mobile_number_source_map_action",
+        "crm_mortgage_noc",
+        "crm_mortgage_noc_action",
+        "crm_mortgage_noc_owner",
+        "crm_other_payment",
+        "crm_payment",
+        "crm_payment_confirmation",
+        "crm_payment_demand",
+        "crm_payment_demand_action",
+        "crm_payment_demand_item",
+        "crm_payment_demand_notification",
+        "crm_payment_follow_up",
+        "crm_payment_item",
+        "crm_payment_noc",
+        "crm_payment_noc_action",
+        "crm_payment_noc_owner",
+        "crm_payment_noc_status",
+        "crm_payment_noc_workflow",
+        "crm_payment_realization_history",
+        "crm_payment_schedule",
+        "crm_payment_schedule_2",
+        "crm_payment_schedule_action",
+        "crm_payment_schedule_backup",
+        "crm_payment_schedule_status",
+        "crm_payment_terms",
+        "crm_payment_track",
+        "crm_preferred_location",
+        "crm_premium",
+        "crm_promotion_lead",
+        "crm_prospective_profile",
+        "crm_reason",
+        "crm_reason_master",
+        "crm_registered_agreement",
+        "crm_registered_agreement_action",
+        "crm_registration",
+        "crm_release_status_master",
+        "crm_second_party_khatha_request",
+        "crm_second_party_khatha_request_action",
+        "crm_second_party_khatha_request_owner",
+        "crm_site_agreements",
+        "crm_site_blocking",
+        "crm_site_blocking_history",
+        "crm_site_booking",
+        "crm_site_cancelled",
+        "crm_site_khatha_transfer",
+        "crm_site_master",
+        "crm_site_mortgage",
+        "crm_site_premium_type",
+        "crm_site_registration",
+        "crm_site_registration_authority",
+        "crm_site_registration_ready",
+        "crm_site_registration_schedule",
+        "crm_site_release_status",
+        "crm_site_sales_account_accept",
+        "crm_site_status",
+        "crm_site_stone_marking",
+        "crm_site_stone_marking_action",
+        "crm_site_stone_marking_owner",
+        "crm_site_survey",
+        "crm_site_survey_mapping",
+        "crm_site_tds",
+        "crm_site_travel",
+        "crm_site_travel_actual",
+        "crm_site_travel_plan",
+        "crm_site_type",
+        "crm_site_visit",
+        "crm_site_visit_plan",
+        "crm_site_visit_target",
+        "crm_source",
+        "crm_source_category",
+        "crm_sub_source",
+        "crm_sub_source1",
+        "crm_survey_master",
+        "crm_ticket",
+        "crm_ticket_assigned",
+        "crm_ticket_category",
+        "crm_ticket_follow_up",
+        "crm_ticket_history",
+        "crm_ticket_status",
+        "crm_ticket_workflow",
+        "crm_unqualified_leads",
+        "crm_user_availability",
+        "crm_user_availability_action",
+        "crm_user_project_mapping",
+        "crm_users",
+        "crm_walk_in_lead",
+        "crm_walk_in_lead1",
+        "ec_document",
+        "first_khatha_documents"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_crm",
+          "rollup_root:crm",
+          "rolled_families:19",
+          "size:220"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "apf",
+      "name": "Other destination types",
+      "wave": 17,
+      "description": "Postgres record types that did not match a known module family.",
+      "status": "pending",
+      "notes": "Created automatically from configured source/destination DBs.",
+      "depends_on_modules": [
+        "project",
+        "src_crm",
+        "src_file"
+      ],
+      "depends_on_module_names": [
+        "Shared masters",
+        "Sales / CRM / Presales",
+        "Business Development / Land"
+      ],
+      "source_table_count": 21,
+      "source_tables": [
+        "apf_bank_master",
+        "apf_panel",
+        "apf_panel_bank",
+        "apf_query",
+        "apf_query_1",
+        "apf_query_2",
+        "apf_query_owner",
+        "apf_task",
+        "apf_task_action",
+        "apf_task_dependency",
+        "apf_task_plan",
+        "apf_task_plan_action",
+        "apf_task_plan_applicability_action",
+        "apf_task_plan_document",
+        "apf_task_plan_file",
+        "apf_task_plan_owner",
+        "apf_task_plan_remark",
+        "apf_task_query_action",
+        "apf_task_query_document",
+        "apf_task_query_owner",
+        "api_documentation"
+      ],
+      "destination_record_types": [
+        {
+          "code": "apf",
+          "name": "apf",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "apf_item",
+          "name": "APF Bank Panel",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "apf_process",
+          "name": "APF Process",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "apf_query",
+          "name": "APF Query",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "apf_task",
+          "name": "APF Sub-task",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "panel",
+          "name": "Panel",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "quarter",
+          "name": "Quarter",
+          "seed_group": "Other"
+        },
+        {
+          "code": "quarter_month",
+          "name": "Quarter Months",
+          "seed_group": "Other"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.997,
+        "evidence": [
+          "align_score:0.997",
+          "source_family:src_apf",
+          "dest_family:dst_apf",
+          "prefix:apf",
+          "size:20",
+          "declared_internal_fks:0",
+          "absorbed:dst_quarter:0.50",
+          "absorbed:dst_panel:0.75"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "bd",
+      "name": "Business Development / Land",
+      "wave": 18,
+      "description": "BD projects, land acquisition, payments, court, documents.",
+      "status": "pending",
+      "notes": "Dest record_types exist with some seed data; MySQL bd_* not EAV-migrated yet.",
+      "depends_on_modules": [
+        "project",
+        "src_file"
+      ],
+      "depends_on_module_names": [
+        "Shared masters",
+        "Business Development / Land"
+      ],
+      "source_table_count": 12,
+      "source_tables": [
+        "bd_agreement_type",
+        "bd_payment",
+        "bd_payment_action",
+        "bd_payment_info",
+        "bd_payment_item",
+        "bd_payment_milestone",
+        "bd_payment_registration_item",
+        "bd_payment_request_history",
+        "bd_payment_requests",
+        "department_dashboard_item",
+        "dependent_relationship_master",
+        "dependent_relationship_master1"
+      ],
+      "destination_record_types": [
+        {
+          "code": "bd_document",
+          "name": "BD Document",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "bd_payment",
+          "name": "BD Payment",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "bd_template_task",
+          "name": "BD Template Task",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "budget",
+          "name": "Budget",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "employee_creation",
+          "name": "Employee",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "web_page",
+          "name": "Web pages",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.977,
+        "evidence": [
+          "align_score:0.977",
+          "source_family:src_bd_payment",
+          "dest_family:dst_bd",
+          "prefix:bd_payment",
+          "size:8",
+          "declared_internal_fks:0",
+          "absorbed:dst_budget:0.50",
+          "absorbed:dst_employee:0.42",
+          "absorbed:dst_web:0.53"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "project",
+      "name": "Shared masters",
+      "wave": 19,
+      "description": "Company, bank, geo, vendor foundations referenced by most modules.",
+      "status": "partial",
+      "notes": "company + bank already EAV-migrated earlier.",
+      "depends_on_modules": [
+        "src_bd",
+        "src_file"
+      ],
+      "depends_on_module_names": [
+        "Business Development / Land",
+        "Business Development / Land"
+      ],
+      "source_table_count": 51,
+      "source_tables": [
+        "acc_project_tds_deduction",
+        "approved_bill",
+        "bd_activity_owner",
+        "bd_project_activity",
+        "bd_project_activity_document",
+        "bd_project_activity_master",
+        "bd_project_activity_remarks",
+        "bd_project_agreement_info",
+        "bd_project_company_map",
+        "bd_project_consultant",
+        "bd_project_document",
+        "bd_project_file",
+        "bd_project_file_acquisition_info",
+        "bd_project_file_acquisition_info_action",
+        "bd_project_file_acquisition_info_history",
+        "bd_project_file_acquisition_owner",
+        "bd_project_file_acquisition_reason",
+        "bd_project_file_action",
+        "bd_project_file_conversion_status",
+        "bd_project_file_document",
+        "bd_project_file_owner",
+        "bd_project_file_owner_action",
+        "bd_project_files",
+        "bd_project_name",
+        "bd_project_name_action",
+        "bd_project_owner",
+        "bd_project_phase_transaction",
+        "bd_project_plan",
+        "bd_project_plan_approval_reason",
+        "bd_project_plan_approval_target",
+        "bd_project_preliminary_survey",
+        "bd_project_remarks",
+        "bd_project_sub_task",
+        "bd_project_task",
+        "bd_project_task_action",
+        "bd_project_task_category",
+        "bd_project_task_dependency",
+        "bd_project_task_owner",
+        "bd_project_task_plan",
+        "bd_project_task_plan_action",
+        "bd_project_task_plan_applicability_action",
+        "bd_project_task_plan_approval",
+        "bd_project_task_plan_approval_item",
+        "bd_project_task_plan_owner",
+        "bd_project_task_project_category_map",
+        "bd_project_task_rejection_reason",
+        "bd_project_type",
+        "bd_registration_fees",
+        "bd_registration_fees_rate",
+        "crm_project_khatha_type",
+        "crm_project_master"
+      ],
+      "destination_record_types": [
+        {
+          "code": "acquistion_reason",
+          "name": "Acquistion reason",
+          "seed_group": "Other"
+        },
+        {
+          "code": "acquistion_status",
+          "name": "ACquistion status",
+          "seed_group": "Other"
+        },
+        {
+          "code": "applicability_status",
+          "name": "Applicability Status",
+          "seed_group": "Other"
+        },
+        {
+          "code": "approval_status",
+          "name": "Approval Status",
+          "seed_group": "Other"
+        },
+        {
+          "code": "architecture",
+          "name": "Architecture",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "authority",
+          "name": "Authority",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "broker",
+          "name": "Broker",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "converstion_status",
+          "name": "Converstion status",
+          "seed_group": "Other"
+        },
+        {
+          "code": "cost_center",
+          "name": "Cost Center",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "court_case",
+          "name": "Court Case",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "court_jurisdiction",
+          "name": "Court Jurisdiction",
+          "seed_group": "Other"
+        },
+        {
+          "code": "district",
+          "name": "District",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project",
+          "name": "Project",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project_category",
+          "name": "Project Category",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project_phase",
+          "name": "Project Phase",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project_plots",
+          "name": "Plot Inventory",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project_priority",
+          "name": "Project Priority",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project_status",
+          "name": "Project Status",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project_sub_task",
+          "name": "Project Sub Task",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project_task",
+          "name": "Project Task",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "project_zone",
+          "name": "Project Zone",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "status",
+          "name": "Status",
+          "seed_group": "Other"
+        },
+        {
+          "code": "status_2",
+          "name": "Status 2",
+          "seed_group": "Other"
+        },
+        {
+          "code": "sub_source",
+          "name": "Sub Source",
+          "seed_group": "Other"
+        },
+        {
+          "code": "taluk",
+          "name": "Taluk",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "task_stage",
+          "name": "Task Stage",
+          "seed_group": "Other"
+        },
+        {
+          "code": "task_status",
+          "name": "Task Status",
+          "seed_group": "Other"
+        },
+        {
+          "code": "vendor",
+          "name": "Vendor",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "vendor_service",
+          "name": "Vendor Service",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "work_order",
+          "name": "Work Order",
+          "seed_group": "Commons"
+        },
+        {
+          "code": "work_order_item",
+          "name": "Work Order Item",
+          "seed_group": "Commons"
+        }
+      ],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.584,
+        "evidence": [
+          "align_score:0.584",
+          "source_family:src_bd_project",
+          "dest_family:dst_project",
+          "prefix:bd_project",
+          "size:44",
+          "declared_internal_fks:0",
+          "absorbed:dst_acquistion:0.58",
+          "absorbed:dst_court:0.52",
+          "absorbed:dst_status:0.75",
+          "lookupish:true"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_bd",
+      "name": "Business Development / Land",
+      "wave": 20,
+      "description": "BD projects, land acquisition, payments, court, documents.",
+      "status": "pending",
+      "notes": "Dest record_types exist with some seed data; MySQL bd_* not EAV-migrated yet.",
+      "depends_on_modules": [
+        "project",
+        "src_crm",
+        "src_file"
+      ],
+      "depends_on_module_names": [
+        "Shared masters",
+        "Sales / CRM / Presales",
+        "Business Development / Land"
+      ],
+      "source_table_count": 35,
+      "source_tables": [
+        "bd_court_case_type_master",
+        "bd_court_diffident_master",
+        "bd_court_establishment_master",
+        "bd_court_plaintiff_master",
+        "bd_court_status_master",
+        "bd_delay_reason_master",
+        "bd_delay_reasons",
+        "bd_fees_item",
+        "bd_file_acquisition_follow_up",
+        "bd_file_documents",
+        "bd_file_documents_type",
+        "bd_file_land_status",
+        "bd_file_owner_status",
+        "bd_file_remarks",
+        "bd_files",
+        "bd_fund_source_master",
+        "bd_land_acquisition_mode",
+        "bd_land_acquisition_reason",
+        "bd_land_acquisition_status",
+        "bd_land_bank",
+        "bd_land_issue",
+        "bd_land_issue_action",
+        "bd_land_issue_document",
+        "bd_land_issue_follow_up",
+        "bd_land_issue_owner",
+        "bd_land_issue_priority",
+        "bd_land_issue_type",
+        "bd_land_payment",
+        "bd_land_payment_detail",
+        "bd_othe_project_map",
+        "bd_own_account_master",
+        "bd_process_fees_item",
+        "bd_projects",
+        "bd_projects_history",
+        "bd_projects_master"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_bd",
+          "rollup_root:bd",
+          "rolled_families:4",
+          "size:35"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    },
+    {
+      "id": "src_file",
+      "name": "Business Development / Land",
+      "wave": 21,
+      "description": "BD projects, land acquisition, payments, court, documents.",
+      "status": "pending",
+      "notes": "Dest record_types exist with some seed data; MySQL bd_* not EAV-migrated yet.",
+      "depends_on_modules": [
+        "project",
+        "src_bd"
+      ],
+      "depends_on_module_names": [
+        "Shared masters",
+        "Business Development / Land"
+      ],
+      "source_table_count": 10,
+      "source_tables": [
+        "file_documentation_task_plan",
+        "file_external_checklist",
+        "file_payment",
+        "file_process_plan",
+        "file_project_handover",
+        "file_remarks",
+        "file_servey_extent",
+        "file_task_plan",
+        "files",
+        "fuel_request"
+      ],
+      "destination_record_types": [],
+      "table_prerequisites": {},
+      "detection": {
+        "confidence": 0.15,
+        "evidence": [
+          "unaligned_source:src_file",
+          "prefix:file",
+          "size:8",
+          "declared_internal_fks:0",
+          "absorbed:src_files:0.89"
+        ],
+        "algorithm": "fk_prefix_align_v2"
+      }
+    }
+  ]
+}

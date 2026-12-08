@@ -1,0 +1,26 @@
+{
+  "module": "hrms",
+  "source": { "table": "employee_account" },
+  "destination": { "record_type": "employee_creation" },
+  "columns": [
+    { "from": "account_id", "to": "legacy_mysql_id", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "employee_id", "to": "emp_code", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "account_number", "to": "bank_account_number", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "account_name", "to": "bank_account_name", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "account_bank", "to": "bank_id", "data_type": "number", "store": ["data_value", "attributes"] },
+    { "from": "account_branch", "to": "bank_branch", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "account_ifsc_code", "to": "bank_ifsc", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "added_on", "to": "enquiry_date", "data_type": "timestamp", "store": ["data_value"] }
+  ],
+  "options": {
+    "skip_views": true,
+    "skip_if_legacy_exists": true,
+    "create_missing_fields": true,
+    "batch_size": 500,
+    "legacy_source_prefix": "mysql.employee_account"
+  },
+  "meta": {
+    "mapper": "seed",
+    "warning": "employee_account is bank/payroll account detail (839 rows), NOT the employee master. No employee master table found in kns_erp_live dump. Review before migrate — currently parks rows under employee_creation with bank_* fields."
+  }
+}

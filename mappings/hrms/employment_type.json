@@ -1,0 +1,22 @@
+{
+  "module": "hrms",
+  "source": { "table": "employment_type" },
+  "destination": { "record_type": "hr_employment_type" },
+  "columns": [
+    { "from": "id", "to": "legacy_mysql_id", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "employement_type", "to": "name", "data_type": "text", "store": ["data_value", "attributes"] },
+    { "from": "status", "to": "status", "data_type": "select", "store": ["data_value", "attributes"] },
+    { "from": "added_on", "to": "enquiry_date", "data_type": "timestamp", "store": ["data_value"] }
+  ],
+  "options": {
+    "skip_views": true,
+    "skip_if_legacy_exists": true,
+    "create_missing_fields": true,
+    "batch_size": 500,
+    "legacy_source_prefix": "mysql.employment_type"
+  },
+  "meta": {
+    "mapper": "seed",
+    "notes": "Source column is misspelled employement_type (4 rows)"
+  }
+}
