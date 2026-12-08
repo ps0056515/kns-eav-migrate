@@ -35,6 +35,31 @@ class Settings:
     def ai_enabled(self) -> bool:
         return bool(self.openai_api_key.strip())
 
+    def connection_problems(self) -> list[str]:
+        """Human-readable config problems (especially for Streamlit Cloud)."""
+        problems: list[str] = []
+        if self.db_mode == "ssh":
+            host = (self.ssh_host or "").strip()
+            if not host or host in {"127.0.0.1", "localhost", "::1"}:
+                problems.append(
+                    "SSH host is missing or set to localhost. On Streamlit Cloud, "
+                    "SSH_HOST must be your staging server IP (e.g. 92.204.168.59), "
+                    "not 127.0.0.1. Set it under App settings → Secrets."
+                )
+            if not (self.ssh_password or "").strip() and not (self.ssh_user or "").strip():
+                problems.append("SSH user/password are empty.")
+            elif not (self.ssh_password or "").strip():
+                problems.append("SSH password is empty.")
+        if not (self.mysql_database or "").strip():
+            problems.append("MYSQL_DATABASE is empty.")
+        if not (self.pg_database or "").strip():
+            problems.append("PG_DATABASE is empty.")
+        if not (self.mysql_user or "").strip() or not (self.mysql_password or "").strip():
+            problems.append("MySQL user/password are incomplete.")
+        if not (self.pg_user or "").strip() or not (self.pg_password or "").strip():
+            problems.append("Postgres user/password are incomplete.")
+        return problems
+
 
 def _quote(value: str) -> str:
     if any(ch in value for ch in ['$', ' ', '#', '"', "'", "\n"]):
@@ -64,47 +89,97 @@ _SECRET_KEYS = (
 )
 
 
-def _apply_streamlit_secrets() -> None:
-    """Load Streamlit Cloud / local secrets.toml into process env (does not override existing env)."""
+def _secret_get(secrets: object, key: str) -> str | None:
+    try:
+        if key in secrets:  # type: ignore[operator]
+            val = secrets[key]  # type: ignore[index]
+            if val is None:
+                return None
+            return str(val)
+    except Exception:
+        pass
+    try:
+        val = secrets.get(key)  # type: ignore[attr-defined]
+        if val is None:
+            return None
+        return str(val)
+    except Exception:
+        return None
+
+
+def _streamlit_secrets_dict() -> dict[str, str]:
+    """Return flat secret key→value from Streamlit (Cloud or secrets.toml)."""
+    out: dict[str, str] = {}
     try:
         import streamlit as st
 
-        secrets = getattr(st, "secrets", None)
-        if secrets is None:
-            return
-        # Accessing st.secrets raises if no secrets file and not on Cloud — ignore
-        for key in _SECRET_KEYS:
-            try:
-                if key in secrets and key not in os.environ:
-                    os.environ[key] = str(secrets[key])
-                elif key in secrets and not (os.environ.get(key) or "").strip():
-                    os.environ[key] = str(secrets[key])
-            except Exception:
-                continue
+        secrets = st.secrets
     except Exception:
-        return
+        return out
+
+    # Flat keys
+    for key in _SECRET_KEYS:
+        val = _secret_get(secrets, key)
+        if val is not None and val != "":
+            out[key] = val
+
+    # Optional nested tables: [ssh] host=..., [mysql] ..., [postgres] ...
+    try:
+        ssh = secrets["ssh"]  # type: ignore[index]
+        mapping = {
+            "host": "SSH_HOST",
+            "user": "SSH_USER",
+            "password": "SSH_PASSWORD",
+        }
+        for k, envk in mapping.items():
+            val = _secret_get(ssh, k)
+            if val:
+                out[envk] = val
+    except Exception:
+        pass
+    try:
+        mysql = secrets["mysql"]  # type: ignore[index]
+        mapping = {
+            "host": "MYSQL_HOST",
+            "port": "MYSQL_PORT",
+            "user": "MYSQL_USER",
+            "password": "MYSQL_PASSWORD",
+            "database": "MYSQL_DATABASE",
+        }
+        for k, envk in mapping.items():
+            val = _secret_get(mysql, k)
+            if val:
+                out[envk] = val
+    except Exception:
+        pass
+    try:
+        pg = secrets["postgres"]  # type: ignore[index]
+        mapping = {
+            "host": "PG_HOST",
+            "port": "PG_PORT",
+            "user": "PG_USER",
+            "password": "PG_PASSWORD",
+            "database": "PG_DATABASE",
+        }
+        for k, envk in mapping.items():
+            val = _secret_get(pg, k)
+            if val:
+                out[envk] = val
+    except Exception:
+        pass
+    return out
 
 
 def load_settings(env_file: Path | None = None, override: bool = True) -> Settings:
     path = env_file or ENV_PATH
     load_dotenv(path, override=override)
-    _apply_streamlit_secrets()
-    # Prefer Streamlit secrets over .env when both exist (Cloud)
-    try:
-        import streamlit as st
 
-        secrets = getattr(st, "secrets", None)
-        if secrets is not None:
-            for key in _SECRET_KEYS:
-                try:
-                    if key in secrets:
-                        os.environ[key] = str(secrets[key])
-                except Exception:
-                    continue
-    except Exception:
-        pass
+    # Streamlit Cloud secrets always win over .env (ephemeral .env can be wrong)
+    for key, val in _streamlit_secrets_dict().items():
+        os.environ[key] = val
+
     return Settings(
-        ssh_host=os.getenv("SSH_HOST", "127.0.0.1"),
+        ssh_host=os.getenv("SSH_HOST", ""),
         ssh_user=os.getenv("SSH_USER", "root"),
         ssh_password=os.getenv("SSH_PASSWORD", ""),
         mysql_host=os.getenv("MYSQL_HOST", "127.0.0.1"),
@@ -148,7 +223,6 @@ def save_settings(settings: Settings, env_file: Path | None = None) -> Path:
     ]
     lines = [f"{k}={_quote(v)}" for k, v in rows]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    # refresh process env
     load_dotenv(path, override=True)
     return path
 

@@ -63,6 +63,17 @@ def _ensure_defaults(modules: list[dict]) -> None:
 st.title(settings.project_name or "EAV Migrate")
 st.caption("Move data from MySQL into Postgres EAV — one table at a time.")
 
+_conn_problems = settings.connection_problems()
+if _conn_problems:
+    st.error(
+        "**Connection settings are incomplete for this environment.**\n\n"
+        + "\n".join(f"- {p}" for p in _conn_problems)
+        + "\n\nOn Streamlit Cloud: open the app menu (⋮) → **Settings** → **Secrets**, "
+        "paste the TOML below, **Save**, then reboot the app.\n\n"
+        "Important: `SSH_HOST` must be your **server IP** (e.g. `92.204.168.59`). "
+        "`MYSQL_HOST` / `PG_HOST` stay `127.0.0.1` when using SSH mode."
+    )
+
 tab_setup, tab_migrate = st.tabs(["1. Setup", "2. Migrate"])
 
 # ---------------------------------------------------------------------------
@@ -70,7 +81,35 @@ tab_setup, tab_migrate = st.tabs(["1. Setup", "2. Migrate"])
 # ---------------------------------------------------------------------------
 with tab_setup:
     st.subheader("Databases")
-    st.write("Tell the tool where your **old MySQL** and **new Postgres** live.")
+    st.write(
+        "On **Streamlit Cloud**, prefer **App Secrets** (⋮ → Settings → Secrets). "
+        "The form below is mainly for local use."
+    )
+    with st.expander("Streamlit Cloud secrets template", expanded=bool(_conn_problems)):
+        st.code(
+            '''PROJECT_NAME = "EAV Migrate"
+DB_MODE = "ssh"
+
+SSH_HOST = "92.204.168.59"
+SSH_USER = "root"
+SSH_PASSWORD = "your-ssh-password"
+
+MYSQL_HOST = "127.0.0.1"
+MYSQL_PORT = "3306"
+MYSQL_USER = "kns_mysql_stg"
+MYSQL_PASSWORD = "your-mysql-password"
+MYSQL_DATABASE = "kns_erp_mysql_staging"
+
+PG_HOST = "127.0.0.1"
+PG_PORT = "5432"
+PG_USER = "kns_pg_stg"
+PG_PASSWORD = "your-pg-password"
+PG_DATABASE = "kns_erp_pg_staging"
+
+OPENAI_API_KEY = ""
+OPENAI_MODEL = "gpt-4o-mini"''',
+            language="toml",
+        )
 
     with st.form("config_form"):
         project_name = st.text_input("Project name", value=settings.project_name)
@@ -186,6 +225,14 @@ with tab_setup:
 # ---------------------------------------------------------------------------
 with tab_migrate:
     settings = load_settings(override=True)
+    problems = settings.connection_problems()
+    if problems:
+        st.error(
+            "Fix connection settings in **1. Setup** / Streamlit **Secrets** before migrating.\n\n"
+            + "\n".join(f"- {p}" for p in problems)
+        )
+        st.stop()
+
     modules = modcat.list_modules()
     _ensure_defaults(modules)
 
